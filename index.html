@@ -177,32 +177,24 @@
   }
 
   /* ===== 먹물 ===== */
-  .ink { position: fixed; inset: 0; pointer-events: none; z-index: 5; visibility: hidden; }
-  .ink.show { visibility: visible; }
-  .ink::before { content: ""; position: absolute; inset: 0; background: #020204; opacity: 0; }
-  .ink.show::before { animation: inkBg 2.8s ease-out forwards; }
-  @keyframes inkBg { 0%, 12% { opacity: 0; } 30% { opacity: .96; } 72% { opacity: .96; } 100% { opacity: 0; } }
-  .ink span { position: absolute; border-radius: 50%; transform: translate(-50%,-50%) scale(0);
-              background: radial-gradient(circle, #000 0%, #050507 55%, rgba(0,0,0,0) 71%);
-              animation: blot 2.8s cubic-bezier(.12,.9,.25,1) forwards; animation-delay: var(--d); }
-  @keyframes blot {
-    0% { transform: translate(-50%,-50%) scale(0); opacity: 1; }
-    30% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
-    72% { opacity: 1; }
-    100% { transform: translate(-50%,-50%) scale(1.08); opacity: 0; }
-  }
+  #inkCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; display: none; }
   .ink-msg {
     position: fixed; left: 50%; top: 46%; z-index: 6; pointer-events: none; white-space: nowrap;
     font-family: "Jua", var(--sans); font-size: 24px; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.9);
     opacity: 0; transform: translate(-50%, -30%);
   }
-  .ink-msg.show { animation: msg 2.8s var(--ease-out) forwards; }
+  .ink-msg.show { animation: msg 2.3s var(--ease-out) forwards; }
   @keyframes msg {
-    0%, 14% { opacity: 0; transform: translate(-50%, -20%); filter: blur(6px); }
-    30% { opacity: 1; transform: translate(-50%, -50%); filter: blur(0); }
+    0% { opacity: 0; transform: translate(-50%, -20%); filter: blur(6px); }
+    20% { opacity: 1; transform: translate(-50%, -50%); filter: blur(0); }
     72% { opacity: 1; transform: translate(-50%, -50%); }
     100% { opacity: 0; transform: translate(-50%, -70%); filter: blur(4px); }
   }
+
+  .gaze { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+          font-size: 12px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.34); border: 1px solid rgba(255,255,255,.55); }
+  .gaze .eyes { display: inline-block; animation: look 3.2s ease-in-out infinite; }
+  @keyframes look { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
 
   @media (prefers-reduced-motion: reduce) {
     .title .ch, .reveal { animation-duration: .01s; animation-delay: 0s; }
@@ -275,13 +267,14 @@
 
   <div class="ocean" id="ocean"></div>
   <div class="fx" id="fx"></div>
-  <div class="ink" id="ink"></div>
+  <canvas id="inkCanvas" aria-hidden="true"></canvas>
   <div class="ink-msg" id="inkMsg">너무 많이 간지럽혔나보다...</div>
 
   <main>
     <span class="eyebrow reveal" style="--d:.1s">🌊 얕은 바다의 말랑한 친구</span>
     <h1 class="title" id="title">문어 간지럽히기</h1>
     <p class="sub reveal" style="--d:.9s">문어를 문지르거나 톡톡 눌러보세요</p>
+    <p class="gaze reveal" style="--d:1s"><span class="eyes">👀</span> 커서나 손가락을 움직이면 문어의 시선이 따라가요</p>
 
     <div class="stage" id="stage">
       <div class="shadow" id="shadow"></div>
@@ -452,7 +445,7 @@
   // ---------- 상태 ----------
   const S = {
     level: 0, best: 0, count: 0, inks: 0, mix: 0, start: 0,
-    sq: 0, sqv: 0, drop: -1.25, dropv: 0, shy: 0, shyv: 0,
+    sq: 0, sqv: 0, puff: 0, puffv: 0, puffT: 0, fireAt: 0, drop: -1.25, dropv: 0, shy: 0, shyv: 0,
     look: { x: 0, y: 0 }, lookT: { x: 0, y: 0 },
     blink: 0, blinkAt: performance.now() + 2600, blinkStart: -1,
     cooldown: 0, lastTickle: 0, lastHit: 0, laughing: false, shownPct: 0, par: { x: 0, y: 0 }, parT: { x: 0, y: 0 }
@@ -513,7 +506,7 @@
     for (let n = 0; n < NV; n++) {
       const ex = rest[n * 2] - x, ey = rest[n * 2 + 1] - y, f = Math.exp(-(ex * ex + ey * ey) / R2);
       if (f < 0.02) continue;
-      vel[n * 2] += dx * f * 10; vel[n * 2 + 1] += dy * f * 10;
+      vel[n * 2] += dx * f * 6.5; vel[n * 2 + 1] += dy * f * 6.5;
     }
   }
   function poke(x, y) {
@@ -522,7 +515,7 @@
       const ex = rest[n * 2] - x, ey = rest[n * 2 + 1] - y, d2 = ex * ex + ey * ey, f = Math.exp(-d2 / R2);
       if (f < 0.02) continue;
       const d = Math.sqrt(d2) || 1;
-      vel[n * 2] += ex / d * f * 240; vel[n * 2 + 1] += (ey / d * 240 + 90) * f;
+      vel[n * 2] += ex / d * f * 170; vel[n * 2 + 1] += (ey / d * 170 + 60) * f;
     }
     S.sqv -= 1.6;
   }
@@ -539,28 +532,94 @@
     if (S.level >= 100) inkBurst();
   }
 
+  // ---------- 먹물 발사 ----------
+  // 1) 문어가 숨을 들이쉬며 부풀고  2) 입에서 먹물이 사방으로 발사되고
+  // 3) 날아간 방울이 화면 곳곳에 철퍽 번지며 화면을 덮은 뒤  4) 서서히 걷힘
+  const inkCv = $("inkCanvas"), ictx = inkCv.getContext("2d");
+  let inkAnim = null;
   function inkBurst() {
+    const now = performance.now();
     S.inks++; $("ink-cnt").textContent = S.inks; bump($("ink-cnt"));
     S.best = 100; $("best").textContent = "100%";
+    S.level = 30; S.cooldown = now + 3700; S.fireAt = now + 340; S.puffT = 1;
+    buzz(25); inhale();
+    setTimeout(fire, 340);
+  }
+  function inhale() {
+    if (muted || !audio()) return;
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(520, t + 0.32);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.36);
+  }
+  function mouthXY() {
     const r = canvas.getBoundingClientRect();
-    const ox = r.left + box.x + MOUTH[0] * box.w, oy = r.top + box.y + MOUTH[1] * box.h;
-    const ink = $("ink"), msg = $("inkMsg");
-    ink.innerHTML = "";
-    const big = Math.hypot(innerWidth, innerHeight);
-    for (let i = 0; i < 16; i++) {
-      const s = document.createElement("span");
-      const ang = Math.random() * Math.PI * 2, dist = i === 0 ? 0 : Math.random() * big * 0.45;
-      const size = i === 0 ? big * 2.3 : 120 + Math.random() * 420;
-      s.style.left = ox + Math.cos(ang) * dist + "px"; s.style.top = oy + Math.sin(ang) * dist + "px";
-      s.style.width = s.style.height = size + "px";
-      s.style.setProperty("--d", (i === 0 ? 0.05 : 0.02 + dist / big * 0.5) + "s");
-      ink.appendChild(s);
+    return [r.left + G.ox + box.x + MOUTH[0] * box.w, r.top + G.oy + box.y + MOUTH[1] * box.h];
+  }
+  function spawnDrop(I, power) {
+    const a = Math.random() * Math.PI * 2, sp = (520 + Math.random() * 1250) * power;
+    I.drops.push({ x: I.mx, y: I.my, px: I.mx, py: I.my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.9 + 80,
+                   r: 4 + Math.random() * 13, life: 0.22 + Math.random() * 0.5, age: 0 });
+  }
+  function fire() {
+    S.puffT = 0; S.sqv -= 4.5;
+    blorp(); buzz([45, 30, 90]);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    inkCv.width = Math.round(innerWidth * dpr); inkCv.height = Math.round(innerHeight * dpr);
+    ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    inkCv.style.display = "block"; inkCv.style.opacity = "1";
+    const [mx, my] = mouthXY();
+    const I = { t0: performance.now(), last: performance.now(), drops: [], splats: [], mx, my };
+    for (let i = 0; i < 44; i++) spawnDrop(I, 1);
+    inkAnim = I; requestAnimationFrame(inkStep);
+    const msg = $("inkMsg");
+    msg.classList.remove("show"); void msg.offsetWidth;
+    setTimeout(() => msg.classList.add("show"), 620);
+    setTimeout(() => msg.classList.remove("show"), 3000);
+  }
+  function blob(x, y, R, seed, a = 1) {
+    if (R < 1) return;
+    const g = ictx.createRadialGradient(x, y, R * 0.15, x, y, R);
+    g.addColorStop(0, `rgba(3,3,5,${a})`); g.addColorStop(0.72, `rgba(4,4,7,${0.97 * a})`); g.addColorStop(1, "rgba(4,4,7,0)");
+    ictx.fillStyle = g; ictx.beginPath(); ictx.arc(x, y, R, 0, 6.2832); ictx.fill();
+    ictx.fillStyle = `rgba(4,4,7,${0.95 * a})`;
+    for (let k = 0; k < 5; k++) {                       // 가장자리 울퉁불퉁한 방울 (철퍽 튄 모양)
+      const ang = seed + k * 1.31, d = R * (0.62 + 0.18 * Math.sin(seed * 5 + k));
+      const lr = R * (0.16 + 0.12 * Math.abs(Math.sin(seed * 3 + k * 2)));
+      ictx.beginPath(); ictx.arc(x + Math.cos(ang) * d, y + Math.sin(ang) * d, lr, 0, 6.2832); ictx.fill();
     }
-    ink.classList.remove("show"); msg.classList.remove("show"); void ink.offsetWidth;
-    ink.classList.add("show"); msg.classList.add("show");
-    blorp(); buzz([30, 40, 70]);
-    S.level = 30; S.cooldown = performance.now() + 2800; S.sqv += 3;
-    setTimeout(() => { ink.classList.remove("show"); msg.classList.remove("show"); }, 2900);
+  }
+  const backOut = (p) => { const c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+  function inkStep(now) {
+    const I = inkAnim; if (!I) return;
+    const dt = Math.min(0.033, (now - I.last) / 1000); I.last = now;
+    const el = (now - I.t0) / 1000, VW = innerWidth, VH = innerHeight;
+    if (el < 0.36) for (let k = 0; k < 3; k++) spawnDrop(I, 0.55 + Math.random() * 0.6);   // 이어지는 줄기
+    for (const d of I.drops) {
+      d.px = d.x; d.py = d.y;
+      const damp = Math.exp(-2.4 * dt);
+      d.vx *= damp; d.vy = d.vy * damp + 420 * dt;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.age += dt;
+      if (d.age > d.life) { d.dead = true; I.splats.push({ x: d.x, y: d.y, R: 34 + d.r * 7 + Math.random() * 80, t: el, seed: Math.random() * 6.28 }); }
+    }
+    I.drops = I.drops.filter((d) => !d.dead);
+
+    ictx.clearRect(0, 0, VW, VH);
+    const bg = Math.min(1, Math.max(0, (el - 0.3) / 0.6)) * 0.97;
+    if (bg > 0) { ictx.fillStyle = `rgba(2,2,4,${bg})`; ictx.fillRect(0, 0, VW, VH); }
+    for (const s of I.splats) blob(s.x, s.y, s.R * backOut(Math.min(1, (el - s.t) / 0.24)), s.seed);
+    blob(I.mx, I.my, Math.min(1, el / 0.28) * 80, 2.1);                                   // 입 앞에 퍼지는 먹물 구름
+    ictx.lineCap = "round"; ictx.strokeStyle = "#040406";
+    ictx.fillStyle = "#040406";
+    for (const d of I.drops) {                                                              // 날아가는 방울 + 짧은 꼬리
+      const sp = Math.hypot(d.vx, d.vy) || 1, tl = Math.min(38, sp * 0.026), ux = d.vx / sp, uy = d.vy / sp;
+      ictx.lineWidth = d.r * 1.2;
+      ictx.beginPath(); ictx.moveTo(d.x - ux * tl, d.y - uy * tl); ictx.lineTo(d.x, d.y); ictx.stroke();
+      ictx.beginPath(); ictx.arc(d.x, d.y, d.r * 0.8, 0, 6.2832); ictx.fill();
+    }
+    inkCv.style.opacity = el < 2.4 ? "1" : String(Math.max(0, 1 - (el - 2.4) / 0.9));
+    if (el > 3.35) { inkAnim = null; ictx.clearRect(0, 0, VW, VH); inkCv.style.display = "none"; return; }
+    requestAnimationFrame(inkStep);
   }
 
   // ---------- 입력 ----------
@@ -643,12 +702,13 @@
     // 스프링들
     S.sqv += (-170 * S.sq - 9 * S.sqv) * dt; S.sq += S.sqv * dt;
     S.dropv += (-70 * S.drop - 7.5 * S.dropv) * dt; S.drop += S.dropv * dt;
-    const shyT = inInk ? 1 : 0; S.shyv += (-90 * (S.shy - shyT) - 12 * S.shyv) * dt; S.shy += S.shyv * dt;
+    S.puffv += (-210 * (S.puff - S.puffT) - 13 * S.puffv) * dt; S.puff += S.puffv * dt;
+    const shyT = inInk && now > S.fireAt + 150 ? 1 : 0; S.shyv += (-90 * (S.shy - shyT) - 12 * S.shyv) * dt; S.shy += S.shyv * dt;
     S.look.x += (S.lookT.x - S.look.x) * Math.min(1, dt * 6); S.look.y += (S.lookT.y - S.look.y) * Math.min(1, dt * 6);
 
     // 메시 물리: 각 점이 목표 위치로 돌아가려는 스프링
     const A = (reduce ? 2 : 4) + 13 * L, ws = 2.1 + 9 * L;
-    const lx = S.look.x * 7, ly = S.look.y * 5;
+    const lx = S.look.x * 10, ly = S.look.y * 7;
     const subs = 2, h = dt / subs;
     for (let s = 0; s < subs; s++) {
       for (let n = 0; n < NV; n++) {
@@ -660,17 +720,17 @@
         vel[i2 + 1] += (-K[n] * (dsp[i2 + 1] - ty) - C[n] * vel[i2 + 1]) * h;
         dsp[i2] += vel[i2] * h; dsp[i2 + 1] += vel[i2 + 1] * h;
         const m = Math.hypot(dsp[i2], dsp[i2 + 1]);
-        if (m > 46) { dsp[i2] *= 46 / m; dsp[i2 + 1] *= 46 / m; }
+        if (m > 32) { dsp[i2] *= 32 / m; dsp[i2 + 1] *= 32 / m; }
       }
     }
 
     // 몸 전체 움직임
     const bob = Math.sin(t * 1.6) * 3.5 * (1 - L);
-    const shake = laughing ? Math.sin(t * 42) * (0.6 + L * 5) : inInk ? Math.sin(t * 60) * 1.5 : 0;
+    const shake = laughing ? Math.sin(t * 42) * (0.6 + L * 5) : inInk ? Math.sin(t * 60) * (1.2 + Math.max(0, S.puff) * 5) : 0;
     const tilt = laughing ? Math.sin(t * 8.5) * L * 0.07 : Math.sin(t * 0.9) * 0.025;
     const squash = S.sq + (laughing ? Math.sin(t * 15) * (0.015 + L * 0.045) : Math.sin(t * 1.6) * 0.012);
     const shyS = 1 - S.shy * 0.12;
-    const sx = (1 - squash * 0.7) * shyS, sy = (1 + squash) * shyS;
+    const sx = (1 - squash * 0.7) * shyS * (1 + S.puff * 0.12), sy = (1 + squash) * shyS * (1 + S.puff * 0.16);
     G.ox = shake; G.oy = S.drop * H + bob + S.shy * 10;
     const px = box.x + box.w / 2, py = box.y + box.h * 0.96;
     const cs = Math.cos(tilt), sn = Math.sin(tilt);
