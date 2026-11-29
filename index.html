@@ -3,16 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#6fdde2">
 <title>🐙 문어 간지럽히기</title>
+<link rel="preload" as="image" href="assets/octo-idle.webp" type="image/webp">
+<link rel="preload" as="image" href="assets/octo-laugh.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
+  :root {
+    --ink: #0b4a63;
+    --pink: #ff5d8f;
+    --glass: rgba(255,255,255,.52);
+    --glass-line: rgba(255,255,255,.75);
+    --ease-out: cubic-bezier(.16,1,.3,1);
+    --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+  }
   body {
-    font-family: "Jua", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-    min-height: 100dvh; overflow-x: hidden; color: #0b4a63;
+    font-family: var(--sans);
+    min-height: 100dvh; overflow-x: hidden; color: var(--ink);
     background: #2bb5c9;
     display: flex; flex-direction: column; align-items: center;
     user-select: none; -webkit-user-select: none;
@@ -49,6 +60,9 @@
   .surface svg.b { top: 20px; animation-duration: 20s; animation-direction: reverse; opacity: .6; }
   @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
+
+  .rays, .coral, .tank { will-change: transform; }
+
   .ocean { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
   .bubble {
     position: absolute; bottom: -30px; border-radius: 50%; opacity: .7;
@@ -62,57 +76,138 @@
     50% { transform: translate(14px, -50vh); }
     100% { transform: translate(-10px, -110vh); opacity: 0; }
   }
-  @media (prefers-reduced-motion: reduce) { .ray, .surface svg, .coral .sway, .fish svg, .fish .tail { animation: none; } }
 
-  main { position: relative; z-index: 1; width: 100%; max-width: 480px; padding: 24px 18px 28px; display: flex; flex-direction: column; align-items: center; }
-  h1 { font-size: 32px; font-weight: 400; color: #fff; text-shadow: 0 3px 0 #e2577f, 0 6px 14px rgba(29,53,87,.25); letter-spacing: 1px; }
-  .sub { margin-top: 6px; font-size: 16px; color: #0b4a63; opacity: .9; }
+  /* ===== 레이아웃 ===== */
+  main { position: relative; z-index: 1; width: 100%; max-width: 460px; padding: max(22px, env(safe-area-inset-top)) 20px 30px;
+         display: flex; flex-direction: column; align-items: center; }
 
-  .stage { position: relative; width: 100%; max-width: 340px; margin-top: 14px; touch-action: none; cursor: grab; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ink);
+    background: var(--glass); border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  }
+  .title { margin-top: 12px; font-family: "Jua", var(--sans); font-weight: 400; font-size: 38px; line-height: 1.1; color: #fff;
+           letter-spacing: .5px; text-shadow: 0 2px 0 rgba(255,93,143,.9), 0 10px 24px rgba(11,74,99,.22); white-space: nowrap; }
+  .title .ch { display: inline-block; opacity: 0; transform: translateY(28px) scale(.6) rotate(-8deg);
+               animation: chIn .9s var(--ease-out) forwards; animation-delay: calc(.25s + var(--i) * 55ms); }
+  .title .ch.sp { width: .32em; }
+  @keyframes chIn { to { opacity: 1; transform: none; } }
+  .title.jiggle .ch { animation: chIn .9s var(--ease-out) forwards, chJig .5s ease-in-out; animation-delay: 0s, calc(var(--i) * 30ms); }
+  @keyframes chJig { 0%,100% { transform: none; } 40% { transform: translateY(-6px) rotate(-4deg); } 70% { transform: translateY(2px) rotate(3deg); } }
+  .sub { margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--ink); opacity: .78; }
+
+  .reveal { opacity: 0; transform: translateY(16px); animation: rev .9s var(--ease-out) forwards; animation-delay: var(--d, 0s); }
+  @keyframes rev { to { opacity: 1; transform: none; } }
+
+  /* ===== 문어 스테이지 ===== */
+  .stage { position: relative; width: min(88vw, 360px); aspect-ratio: 1 / .9; margin-top: 6px; touch-action: none; cursor: grab; }
   .stage:active { cursor: grabbing; }
-  .stage svg { width: 100%; height: auto; display: block; overflow: visible; }
-
-  .ink { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; background: rgba(0,0,0,.55); }
-  .ink span { position: absolute; border-radius: 50%; transform: translate(-50%,-50%);
-              background: radial-gradient(circle, #000 0%, #050505 58%, rgba(0,0,0,0) 72%); }
-  .ink.show { animation: inky 2.4s ease-out forwards; }
-  @keyframes inky {
-    0% { opacity: 0; transform: scale(.3); }
-    12% { opacity: 1; transform: scale(1.05); }
-    65% { opacity: 1; transform: scale(1); }
-    100% { opacity: 0; transform: scale(1.08); }
+  .stage canvas, .stage img.fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage img.fallback { object-fit: contain; padding: 12% 10% 8%; display: none; }
+  .shadow { position: absolute; left: 50%; top: 84%; width: 58%; height: 7%; border-radius: 50%;
+            background: radial-gradient(closest-side, rgba(6,60,84,.32), rgba(6,60,84,0)); transform: translate(-50%,-50%); }
+  .hint {
+    position: absolute; left: 50%; top: 67%; transform: translate(-50%, -50%); pointer-events: none;
+    width: 74px; height: 74px; border-radius: 50%; transition: opacity .6s;
   }
-  .ink-msg {
-    position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 6;
-    color: #fff; font-size: 24px; text-align: center; white-space: nowrap; pointer-events: none;
-    text-shadow: 0 2px 10px rgba(0,0,0,.8); opacity: 0;
-  }
-  .ink-msg.show { animation: msg 2.4s ease-out forwards; }
-  @keyframes msg {
-    0%, 10% { opacity: 0; transform: translate(-50%, -40%); }
-    25% { opacity: 1; transform: translate(-50%, -50%); }
-    75% { opacity: 1; transform: translate(-50%, -50%); }
-    100% { opacity: 0; transform: translate(-50%, -60%); }
-  }
+  .hint::before, .hint::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.9);
+    animation: pulse 2s ease-out infinite; }
+  .hint::after { animation-delay: 1s; }
+  @keyframes pulse { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+  .hint-chip { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+    font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; color: var(--ink);
+    background: var(--glass); border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity .6s, transform .6s var(--ease-out); }
+  .stage.touched .hint, .stage.touched .hint-chip { opacity: 0; }
+  .stage.touched .hint-chip { transform: translate(-50%, 8px); }
 
-  .meter-wrap { width: 100%; max-width: 340px; margin-top: 8px; }
-  .meter-label { display: flex; justify-content: space-between; font-size: 15px; color: #0b4a63; margin-bottom: 6px; }
-  .meter { height: 18px; border-radius: 999px; background: rgba(255,255,255,.6); overflow: hidden; border: 3px solid #fff; }
-  .meter i { display: block; height: 100%; width: 0%; border-radius: 999px;
-             background: linear-gradient(90deg, #ffd166, #f08aa8, #e2577f); transition: width .08s linear; }
+  /* ===== 유리 패널 ===== */
+  .panel {
+    width: 100%; max-width: 380px; margin-top: 4px; padding: 16px 16px 14px; border-radius: 24px;
+    background: var(--glass); border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+    box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 18px 40px -12px rgba(6,60,84,.35);
+  }
+  .gauge-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .gauge-head span { font-size: 12px; font-weight: 700; letter-spacing: .04em; opacity: .7; }
+  .gauge-head b { font-family: "Jua", var(--sans); font-weight: 400; font-size: 22px; color: var(--pink); font-variant-numeric: tabular-nums; }
+  .gauge { position: relative; margin-top: 8px; height: 12px; border-radius: 999px; background: rgba(11,74,99,.12); overflow: visible; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px;
+    background: linear-gradient(90deg, #ffd36e, #ff9ab5 55%, #ff4f81);
+    box-shadow: 0 0 calc(var(--g, 0) * 18px) rgba(255,79,129,.75); }
+  .gauge i::after { content: ""; position: absolute; right: -2px; top: 50%; width: 16px; height: 16px; border-radius: 50%;
+    transform: translateY(-50%) scale(var(--knob, 0)); background: #fff; box-shadow: 0 2px 8px rgba(255,79,129,.6); }
+  .gauge.hot i { animation: hot .35s ease-in-out infinite alternate; }
+  @keyframes hot { to { filter: brightness(1.15) saturate(1.2); } }
 
-  .stats { display: flex; gap: 10px; margin-top: 16px; width: 100%; max-width: 340px; }
-  .stat { flex: 1; background: rgba(255,255,255,.85); border-radius: 18px; padding: 10px 8px; text-align: center; box-shadow: 0 4px 0 rgba(29,53,87,.1); }
-  .stat b { display: block; font-size: 26px; font-weight: 400; color: #e2577f; }
-  .stat small { font-size: 13px; color: #457b9d; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .stat { text-align: center; padding: 10px 4px 8px; border-radius: 16px; background: rgba(255,255,255,.55); }
+  .stat b { display: block; font-family: "Jua", var(--sans); font-weight: 400; font-size: 24px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .stat small { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; opacity: .62; }
+  .bump { animation: bump .35s var(--ease-out); }
+  @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.28); color: var(--pink); } 100% { transform: scale(1); } }
 
   .row { display: flex; gap: 10px; margin-top: 14px; }
-  button {
-    font-family: inherit; font-size: 16px; border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer;
-    background: #fff; color: #1d4e89; box-shadow: 0 4px 0 rgba(29,53,87,.15);
+  .pill {
+    font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer;
+    padding: 10px 16px; border-radius: 999px; border: 1px solid var(--glass-line); background: var(--glass);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    box-shadow: 0 8px 20px -10px rgba(6,60,84,.4); transition: transform .25s var(--ease-out), background .25s;
   }
-  button:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(29,53,87,.15); }
-  footer { margin-top: 22px; font-size: 13px; color: #0b4a63; opacity: .7; }
+  .pill:hover { background: rgba(255,255,255,.7); }
+  .pill:active { transform: scale(.94); }
+  .pill[aria-pressed="false"] { opacity: .65; }
+  footer { margin-top: 20px; font-size: 11px; font-weight: 600; letter-spacing: .03em; opacity: .55; }
+
+  /* ===== 터치 효과 (물결 · 거품) ===== */
+  .fx { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+  .ripple { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%;
+            border: 2px solid rgba(255,255,255,.95); box-shadow: 0 0 12px rgba(255,255,255,.5);
+            animation: ripple .7s var(--ease-out) forwards; }
+  .ripple.b { animation-delay: .08s; transform: scale(0); border-width: 1.5px; }
+  @keyframes ripple { from { transform: scale(.1); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+  .pop { position: absolute; border-radius: 50%; margin: -5px 0 0 -5px;
+         background: radial-gradient(circle at 32% 30%, #fff, rgba(255,255,255,.35) 55%, rgba(255,255,255,.08));
+         border: 1px solid rgba(255,255,255,.8); animation: popUp var(--t, .9s) ease-out forwards; }
+  @keyframes popUp {
+    0% { transform: translate(0,0) scale(.3); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+  }
+
+  /* ===== 먹물 ===== */
+  .ink { position: fixed; inset: 0; pointer-events: none; z-index: 5; visibility: hidden; }
+  .ink.show { visibility: visible; }
+  .ink::before { content: ""; position: absolute; inset: 0; background: #020204; opacity: 0; }
+  .ink.show::before { animation: inkBg 2.8s ease-out forwards; }
+  @keyframes inkBg { 0%, 12% { opacity: 0; } 30% { opacity: .96; } 72% { opacity: .96; } 100% { opacity: 0; } }
+  .ink span { position: absolute; border-radius: 50%; transform: translate(-50%,-50%) scale(0);
+              background: radial-gradient(circle, #000 0%, #050507 55%, rgba(0,0,0,0) 71%);
+              animation: blot 2.8s cubic-bezier(.12,.9,.25,1) forwards; animation-delay: var(--d); }
+  @keyframes blot {
+    0% { transform: translate(-50%,-50%) scale(0); opacity: 1; }
+    30% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+    72% { opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(1.08); opacity: 0; }
+  }
+  .ink-msg {
+    position: fixed; left: 50%; top: 46%; z-index: 6; pointer-events: none; white-space: nowrap;
+    font-family: "Jua", var(--sans); font-size: 24px; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.9);
+    opacity: 0; transform: translate(-50%, -30%);
+  }
+  .ink-msg.show { animation: msg 2.8s var(--ease-out) forwards; }
+  @keyframes msg {
+    0%, 14% { opacity: 0; transform: translate(-50%, -20%); filter: blur(6px); }
+    30% { opacity: 1; transform: translate(-50%, -50%); filter: blur(0); }
+    72% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -70%); filter: blur(4px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title .ch, .reveal { animation-duration: .01s; animation-delay: 0s; }
+    .hint::before, .hint::after { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -177,294 +272,447 @@
       <svg class="b" viewBox="0 0 800 40" preserveAspectRatio="none"><path d="M0 20 Q50 30 100 20 T200 20 T300 20 T400 20 T500 20 T600 20 T700 20 T800 20" stroke="rgba(255,255,255,.45)" stroke-width="2" fill="none"/></svg>
     </div>
   </div>
+
   <div class="ocean" id="ocean"></div>
+  <div class="fx" id="fx"></div>
   <div class="ink" id="ink"></div>
   <div class="ink-msg" id="inkMsg">너무 많이 간지럽혔나보다...</div>
 
   <main>
-    <h1>🐙 문어 간지럽히기</h1>
-    <p class="sub">문어를 문지르거나 톡톡 눌러보세요!</p>
+    <span class="eyebrow reveal" style="--d:.1s">🌊 얕은 바다의 말랑한 친구</span>
+    <h1 class="title" id="title">문어 간지럽히기</h1>
+    <p class="sub reveal" style="--d:.9s">문어를 문지르거나 톡톡 눌러보세요</p>
 
     <div class="stage" id="stage">
-      <svg viewBox="0 0 300 300" aria-label="귀여운 문어">
-        <defs>
-          <radialGradient id="skin" cx="38%" cy="30%" r="75%">
-            <stop offset="0%" stop-color="#f07b9c"/>
-            <stop offset="70%" stop-color="#e2577f"/>
-            <stop offset="100%" stop-color="#d44a73"/>
-          </radialGradient>
-          <radialGradient id="cheek">
-            <stop offset="0%" stop-color="#ff2f63" stop-opacity=".9"/>
-            <stop offset="100%" stop-color="#ff2f63" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <ellipse cx="150" cy="282" rx="85" ry="9" fill="rgba(29,53,87,.15)"/>
-        <g id="octo">
-          <!-- 외곽선 레이어 -->
-          <g id="legsLine"></g>
-          <ellipse cx="150" cy="125" rx="102" ry="95" fill="#e2577f" stroke="#2a1d1d" stroke-width="5"/>
-          <!-- 채우기 레이어 (머리와 다리 이음새 감추기) -->
-          <g id="legsFill"></g>
-          <ellipse cx="108" cy="68" rx="42" ry="22" fill="#fff" opacity=".16" transform="rotate(-28 108 68)"/>
-
-          <!-- 볼터치 -->
-          <g id="blush" opacity=".75">
-            <ellipse cx="92" cy="152" rx="26" ry="20" fill="url(#cheek)"/>
-            <ellipse cx="214" cy="120" rx="26" ry="20" fill="url(#cheek)"/>
-          </g>
-
-          <!-- 눈 (기본) -->
-          <g id="eyesOpen">
-            <g id="eyeL"><ellipse cx="107" cy="135" rx="10.5" ry="11.5" fill="#1a1414"/><circle cx="104" cy="131" r="3.6" fill="#fff"/></g>
-            <g id="eyeR"><ellipse cx="181" cy="112" rx="10.5" ry="11.5" fill="#1a1414"/><circle cx="178" cy="108" r="3.6" fill="#fff"/></g>
-          </g>
-          <!-- 눈 (웃을 때 ^^) -->
-          <g id="eyesHappy" style="display:none" stroke="#1a1414" stroke-width="5" stroke-linecap="round" fill="none">
-            <path d="M96 139 Q107 124 118 139"/>
-            <path d="M170 116 Q181 101 192 116"/>
-          </g>
-          <!-- 웃음 눈물 -->
-          <g id="tears" style="display:none" fill="#8fd8ff" stroke="#2a1d1d" stroke-width="2">
-            <path d="M88 138 q-9 13 0 17 q9 -4 0 -17z"/>
-            <path d="M201 114 q-9 13 0 17 q9 -4 0 -17z"/>
-          </g>
-
-          <!-- 입 (동그란 주둥이) -->
-          <g id="snout">
-            <ellipse cx="147" cy="133" rx="16" ry="14" fill="#f4a3b8" stroke="#2a1d1d" stroke-width="4"/>
-            <ellipse id="hole" cx="147" cy="133" rx="4" ry="4.5" fill="#2a1d1d"/>
-          </g>
-
-          <!-- 흔들림 표시 -->
-          <g id="laughMarks" style="display:none" stroke="#2a1d1d" stroke-width="3.5" stroke-linecap="round" fill="none">
-            <path d="M34 92 q-8 12 -4 26"/>
-            <path d="M22 100 q-8 12 -4 26"/>
-            <path d="M266 92 q8 12 4 26"/>
-            <path d="M278 100 q8 12 4 26"/>
-          </g>
-        </g>
-      </svg>
+      <div class="shadow" id="shadow"></div>
+      <canvas id="octo" aria-label="말랑한 분홍 문어. 문지르거나 눌러서 간지럽힐 수 있어요."></canvas>
+      <img class="fallback" id="fallback" src="assets/octo-idle.webp" alt="분홍 문어">
+      <div class="hint" aria-hidden="true"></div>
+      <span class="hint-chip">여기를 슥슥 문질러 보세요 👆</span>
     </div>
 
-    <div class="meter-wrap">
-      <div class="meter-label"><span>간지럼 게이지</span><span id="pct">0%</span></div>
-      <div class="meter"><i id="bar"></i></div>
+    <section class="panel reveal" style="--d:1.1s" aria-label="간지럼 상태">
+      <div class="gauge-head"><span>간지럼 게이지</span><b id="pct">0%</b></div>
+      <div class="gauge" id="gauge"><i id="bar"></i></div>
+      <div class="stats">
+        <div class="stat"><b id="cnt">0</b><small>간지럼</small></div>
+        <div class="stat"><b id="ink-cnt">0</b><small>먹물 발사</small></div>
+        <div class="stat"><b id="best">0%</b><small>최고 웃음</small></div>
+      </div>
+    </section>
+
+    <div class="row reveal" style="--d:1.25s">
+      <button class="pill" id="sound" aria-pressed="true">🔊 소리</button>
+      <button class="pill" id="reset">↺ 처음부터</button>
     </div>
 
-    <div class="stats">
-      <div class="stat"><b id="cnt">0</b><small>간지럼 횟수</small></div>
-      <div class="stat"><b id="ink-cnt">0</b><small>먹물 발사</small></div>
-      <div class="stat"><b id="best">0%</b><small>최고 웃음</small></div>
-    </div>
-
-    <div class="row">
-      <button id="sound">🔊 소리 켜짐</button>
-      <button id="reset">🔄 처음부터</button>
-    </div>
-
-    <footer>AI 코딩 스터디 2주차 배포 과제 · Made with Claude</footer>
+    <footer class="reveal" style="--d:1.4s">AI 코딩 스터디 · 3주차 · Made with Claude</footer>
   </main>
 
 <script>
+// ===== 말랑 문어 (WebGL 젤리 메시) =====
 (() => {
-  const NS = "http://www.w3.org/2000/svg";
   const $ = (id) => document.getElementById(id);
-  const stage = $("stage"), octo = $("octo");
-  const bar = $("bar"), pct = $("pct");
+  const stage = $("stage"), canvas = $("octo"), fallbackImg = $("fallback"), shadow = $("shadow");
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---------- 다리 (짧고 통통한 다리 5개) ----------
-  const LEG = "M-17 -10 C-19 22 -12 46 0 56 C8 63 20 60 18 49 C16 41 12 28 15 -10 Z";
-  function el(tag, attrs) {
-    const e = document.createElementNS(NS, tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    return e;
+  // 제목 글자 하나씩 등장
+  const title = $("title");
+  title.innerHTML = [...title.textContent].map((c, i) =>
+    `<span class="ch${c === " " ? " sp" : ""}" style="--i:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("");
+
+  // 이미지 안 기준 위치 (0~1)
+  const IMG = { w: 1120, h: 980 };
+  const EYE_L = [0.3652, 0.4612], EYE_R = [0.6339, 0.4612], EYE_R_UV = [0.0305, 0.0350];
+  const MOUTH = [0.499, 0.517];
+
+  // 캔버스 안에서 이미지가 차지하는 영역 (CSS px)
+  let W = 0, H = 0, DPR = 1, box = { x: 0, y: 0, w: 0, h: 0 };
+  function layout() {
+    const r = stage.getBoundingClientRect();
+    W = r.width; H = r.height; DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    const bw = W * 0.8, bh = bw * IMG.h / IMG.w;
+    box = { x: (W - bw) / 2, y: H * 0.12, w: bw, h: bh };
+    if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+    buildRest();
   }
-  const legs = [94, 118, 140, 160, 182, 206].map((x, i) => {
-    const dir = x < 150 ? -1 : 1;
-    const line = el("g", {}), fill = el("g", {});
-    const pl = el("g", { transform: `scale(${dir} 1)` });
-    const pf = el("g", { transform: `scale(${dir} 1)` });
-    pl.appendChild(el("path", { d: LEG, fill: "#e2577f", stroke: "#2a1d1d", "stroke-width": 9, "stroke-linejoin": "round" }));
-    pf.appendChild(el("path", { d: LEG, fill: "#e2577f" }));
-    line.appendChild(pl); fill.appendChild(pf);
-    $("legsLine").appendChild(line); $("legsFill").appendChild(fill);
-    return { line, fill, x, base: -(x - 150) * 0.95, ph: i * 1.3 };
+
+  // ---------- 메시 ----------
+  const GX = 44, GY = 38, NV = (GX + 1) * (GY + 1);
+  const uv = new Float32Array(NV * 2), rest = new Float32Array(NV * 2), pos = new Float32Array(NV * 2);
+  const dsp = new Float32Array(NV * 2), vel = new Float32Array(NV * 2);
+  const wB = new Float32Array(NV), wF = new Float32Array(NV), K = new Float32Array(NV), C = new Float32Array(NV);
+  for (let j = 0, n = 0; j <= GY; j++) for (let i = 0; i <= GX; i++, n++) {
+    const u = i / GX, v = j / GY;
+    uv[n * 2] = u; uv[n * 2 + 1] = v;
+    const sb = Math.min(1, Math.max(0, (v - 0.56) / 0.42)); wB[n] = sb * sb * (3 - 2 * sb);            // 다리 쪽 가중치
+    wF[n] = Math.exp(-((u - 0.5) ** 2) / 0.05 - ((v - 0.49) ** 2) / 0.025);                              // 얼굴 쪽 가중치
+    K[n] = 190 - 120 * wB[n]; C[n] = 10 - 4 * wB[n];                                                     // 다리일수록 더 흐물흐물
+  }
+  const idx = new Uint16Array(GX * GY * 6);
+  for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+    const a = j * (GX + 1) + i, b = a + 1, c = a + GX + 1, d = c + 1;
+    idx.set([a, c, b, b, c, d], k); k += 6;
+  }
+  function buildRest() {
+    for (let n = 0; n < NV; n++) { rest[n * 2] = box.x + uv[n * 2] * box.w; rest[n * 2 + 1] = box.y + uv[n * 2 + 1] * box.h; }
+  }
+
+  // ---------- WebGL ----------
+  let gl = null, prog, uMix, uBlink, posBuf, ready = false;
+  try { gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true }); } catch (e) { gl = null; }
+  const VS = `attribute vec2 p; attribute vec2 t; varying vec2 v; void main(){ v=t; gl_Position=vec4(p,0.,1.); }`;
+  const FS = `precision mediump float;
+    varying vec2 v; uniform sampler2D A, B; uniform float mixv, blink;
+    uniform vec2 eL, eR, er;
+    vec4 lid(vec4 col, vec2 e){
+      vec2 q = (v - e) / er;
+      float r = length(q);
+      if (blink < 0.01 || r > 1.12) return col;
+      vec4 skin = texture2D(A, e + vec2(0.0, -2.6 * er.y));
+      float top = mix(-1.2, 0.0, blink), bot = mix(1.2, 0.0, blink);
+      float cover = 1.0 - smoothstep(top - 0.06, top + 0.06, q.y) + smoothstep(bot - 0.06, bot + 0.06, q.y);
+      col = mix(col, skin, clamp(cover, 0.0, 1.0));
+      float line = (1.0 - smoothstep(0.13, 0.22, abs(q.y))) * (1.0 - smoothstep(0.95, 1.08, abs(q.x))) * smoothstep(0.75, 1.0, blink);
+      return mix(col, vec4(0.11, 0.05, 0.06, 1.0), line);
+    }
+    void main(){
+      vec4 a = texture2D(A, v);
+      a = lid(lid(a, eL), eR);
+      gl_FragColor = mix(a, texture2D(B, v), mixv);
+    }`;
+  function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  function initGL() {
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog); gl.useProgram(prog);
+    posBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+    const pl = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
+    const tb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tb); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+    const tl = gl.getAttribLocation(prog, "t"); gl.enableVertexAttribArray(tl); gl.vertexAttribPointer(tl, 2, gl.FLOAT, false, 0, 0);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    uMix = gl.getUniformLocation(prog, "mixv"); uBlink = gl.getUniformLocation(prog, "blink");
+    gl.uniform2fv(gl.getUniformLocation(prog, "eL"), EYE_L); gl.uniform2fv(gl.getUniformLocation(prog, "eR"), EYE_R);
+    gl.uniform2fv(gl.getUniformLocation(prog, "er"), EYE_R_UV);
+    gl.uniform1i(gl.getUniformLocation(prog, "A"), 0); gl.uniform1i(gl.getUniformLocation(prog, "B"), 1);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+  }
+  function texture(img, unit) {
+    // 2의 거듭제곱 크기로 옮겨 담아 밉맵 사용 → 축소해도 선이 깔끔
+    const c = document.createElement("canvas"); c.width = c.height = 1024;
+    c.getContext("2d").drawImage(img, 0, 0, 1024, 1024);
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+
+  // 문어 몸 위를 터치했는지 판단할 마스크
+  let mask = null; const MW = 112, MH = 98;
+  function buildMask(img) {
+    try {
+      const c = document.createElement("canvas"); c.width = MW; c.height = MH;
+      const g = c.getContext("2d"); g.drawImage(img, 0, 0, MW, MH);
+      const d = g.getImageData(0, 0, MW, MH).data; mask = new Uint8Array(MW * MH);
+      for (let i = 0; i < MW * MH; i++) mask[i] = d[i * 4 + 3] > 60 ? 1 : 0;
+    } catch (e) { mask = null; }
+  }
+  function onBody(x, y) {
+    const u = (x - box.x) / box.w, v = (y - box.y) / box.h;
+    if (u < 0 || v < 0 || u >= 1 || v >= 1) return false;
+    if (!mask) return ((u - 0.5) ** 2) / 0.2 + ((v - 0.55) ** 2) / 0.2 < 1;
+    // 경계 근처도 넉넉하게 인정
+    const mx = Math.floor(u * MW), my = Math.floor(v * MH);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const xx = mx + dx, yy = my + dy;
+      if (xx >= 0 && yy >= 0 && xx < MW && yy < MH && mask[yy * MW + xx]) return true;
+    }
+    return false;
+  }
+
+  function load(src) { return new Promise((res, rej) => { const i = new Image(); i.decoding = "async"; i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+  Promise.all([load("assets/octo-idle.webp"), load("assets/octo-laugh.webp")]).then(([a, b]) => {
+    buildMask(a);
+    if (gl) {
+      try { initGL(); texture(a, 0); texture(b, 1); ready = true; }
+      catch (e) { console.warn(e); gl = null; }
+    }
+    if (!gl) { canvas.style.display = "none"; fallbackImg.style.display = "block"; }
+    layout();
+    S.start = performance.now();
   });
+  addEventListener("resize", () => layout());
 
   // ---------- 상태 ----------
-  let level = 0, best = 0, count = 0, inks = 0;
-  let pressed = false, last = null, lastHit = 0, lastTickle = 0, cooldown = 0;
-  let muted = false, ctx = null;
-  let blinkAt = performance.now() + 2500, blinking = 0;
-  let lookT = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+  const S = {
+    level: 0, best: 0, count: 0, inks: 0, mix: 0, start: 0,
+    sq: 0, sqv: 0, drop: -1.25, dropv: 0, shy: 0, shyv: 0,
+    look: { x: 0, y: 0 }, lookT: { x: 0, y: 0 },
+    blink: 0, blinkAt: performance.now() + 2600, blinkStart: -1,
+    cooldown: 0, lastTickle: 0, lastHit: 0, laughing: false, shownPct: 0, par: { x: 0, y: 0 }, parT: { x: 0, y: 0 }
+  };
 
   // ---------- 소리 ----------
+  let muted = false, actx = null;
   function audio() {
-    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; } }
-    if (ctx && ctx.state === "suspended") ctx.resume();
-    return ctx;
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+    if (actx && actx.state === "suspended") actx.resume();
+    return actx;
   }
-  function blip(f, t0, dur, vol = 0.12) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "triangle";
-    o.frequency.setValueAtTime(f, t0);
-    o.frequency.exponentialRampToValueAtTime(f * 1.45, t0 + dur * 0.45);
+  function tone(f, t0, dur, type = "triangle", vol = 0.1, bend = 1.45) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t0);
+    o.frequency.exponentialRampToValueAtTime(f * bend, t0 + dur * 0.45);
     o.frequency.exponentialRampToValueAtTime(f * 0.95, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(ctx.destination);
-    o.start(t0); o.stop(t0 + dur + 0.02);
+    o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
   }
-  function giggle() {
-    if (muted || !audio()) return;
-    const t = ctx.currentTime, f = 620 + Math.random() * 380 + level * 3;
-    blip(f, t, 0.09); blip(f * 1.12, t + 0.1, 0.09);
-  }
+  function giggle() { if (muted || !audio()) return; const t = actx.currentTime, f = 640 + Math.random() * 360 + S.level * 3; tone(f, t, 0.08); tone(f * 1.12, t + 0.09, 0.08); }
+  function bloop() { if (muted || !audio()) return; tone(380 + Math.random() * 120, actx.currentTime, 0.14, "sine", 0.14, 2.1); }
   function blorp() {
     if (muted || !audio()) return;
-    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.6);
-    g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.7);
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.7);
+    g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.8);
+  }
+  const buzz = (p) => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+
+  // ---------- 효과 ----------
+  const fx = $("fx");
+  function ripple(cx, cy) {
+    for (const cls of ["ripple", "ripple b"]) {
+      const r = document.createElement("div"); r.className = cls; r.style.left = cx + "px"; r.style.top = cy + "px";
+      fx.appendChild(r); setTimeout(() => r.remove(), 900);
+    }
+  }
+  function pops(cx, cy, n = 2) {
+    for (let i = 0; i < n; i++) {
+      if (fx.childElementCount > 40) return;
+      const p = document.createElement("div"); const s = 5 + Math.random() * 9;
+      p.className = "pop"; p.style.width = p.style.height = s + "px";
+      p.style.left = cx + (Math.random() * 20 - 10) + "px"; p.style.top = cy + (Math.random() * 20 - 10) + "px";
+      p.style.setProperty("--dx", (Math.random() * 50 - 25) + "px");
+      p.style.setProperty("--dy", -(40 + Math.random() * 70) + "px");
+      p.style.setProperty("--t", (0.7 + Math.random() * 0.5) + "s");
+      fx.appendChild(p); setTimeout(() => p.remove(), 1300);
+    }
+  }
+  function bump(el) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+
+  // ---------- 젤리 반응 ----------
+  function drag(x, y, dx, dy) {
+    const R2 = 2 * 48 * 48;
+    for (let n = 0; n < NV; n++) {
+      const ex = rest[n * 2] - x, ey = rest[n * 2 + 1] - y, f = Math.exp(-(ex * ex + ey * ey) / R2);
+      if (f < 0.02) continue;
+      vel[n * 2] += dx * f * 10; vel[n * 2 + 1] += dy * f * 10;
+    }
+  }
+  function poke(x, y) {
+    const R2 = 2 * 42 * 42;
+    for (let n = 0; n < NV; n++) {
+      const ex = rest[n * 2] - x, ey = rest[n * 2 + 1] - y, d2 = ex * ex + ey * ey, f = Math.exp(-d2 / R2);
+      if (f < 0.02) continue;
+      const d = Math.sqrt(d2) || 1;
+      vel[n * 2] += ex / d * f * 240; vel[n * 2 + 1] += (ey / d * 240 + 90) * f;
+    }
+    S.sqv -= 1.6;
   }
 
-  // ---------- 먹물 ----------
+  function tickle(amount, cx, cy) {
+    const now = performance.now();
+    if (now < S.cooldown) return;
+    S.level = Math.min(100, S.level + amount);
+    S.lastTickle = now;
+    if (now - S.lastHit > 110) {
+      S.lastHit = now; S.count++; $("cnt").textContent = S.count; bump($("cnt"));
+      giggle(); buzz(6); pops(cx, cy, 1 + (Math.random() < S.level / 100 ? 1 : 0));
+    }
+    if (S.level >= 100) inkBurst();
+  }
+
   function inkBurst() {
-    inks++; $("ink-cnt").textContent = inks;
-    best = 100; $("best").textContent = "100%";
+    S.inks++; $("ink-cnt").textContent = S.inks; bump($("ink-cnt"));
+    S.best = 100; $("best").textContent = "100%";
+    const r = canvas.getBoundingClientRect();
+    const ox = r.left + box.x + MOUTH[0] * box.w, oy = r.top + box.y + MOUTH[1] * box.h;
     const ink = $("ink"), msg = $("inkMsg");
     ink.innerHTML = "";
-    for (let i = 0; i < 14; i++) {
+    const big = Math.hypot(innerWidth, innerHeight);
+    for (let i = 0; i < 16; i++) {
       const s = document.createElement("span");
-      const size = 180 + Math.random() * 320;
+      const ang = Math.random() * Math.PI * 2, dist = i === 0 ? 0 : Math.random() * big * 0.45;
+      const size = i === 0 ? big * 2.3 : 120 + Math.random() * 420;
+      s.style.left = ox + Math.cos(ang) * dist + "px"; s.style.top = oy + Math.sin(ang) * dist + "px";
       s.style.width = s.style.height = size + "px";
-      s.style.left = (Math.random() * 100) + "%"; s.style.top = (Math.random() * 100) + "%";
+      s.style.setProperty("--d", (i === 0 ? 0.05 : 0.02 + dist / big * 0.5) + "s");
       ink.appendChild(s);
     }
-    ink.classList.remove("show"); msg.classList.remove("show");
-    void ink.offsetWidth;
+    ink.classList.remove("show"); msg.classList.remove("show"); void ink.offsetWidth;
     ink.classList.add("show"); msg.classList.add("show");
-    blorp();
-    if (navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (e) {}
-    level = 30; cooldown = performance.now() + 2200;
+    blorp(); buzz([30, 40, 70]);
+    S.level = 30; S.cooldown = performance.now() + 2800; S.sqv += 3;
+    setTimeout(() => { ink.classList.remove("show"); msg.classList.remove("show"); }, 2900);
   }
 
-  function tickle(amount) {
-    const now = performance.now();
-    if (now < cooldown) return;
-    level = Math.min(100, level + amount);
-    lastTickle = now;
-    if (now - lastHit > 130) {
-      lastHit = now; count++; $("cnt").textContent = count;
-      giggle();
-      if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
-    }
-    if (level >= 100) inkBurst();
-  }
-
-  function local(e) {
-    const r = stage.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  }
-
+  // ---------- 입력 ----------
+  let pressed = false, last = null, active = false;
+  function local(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left - G.ox, y: e.clientY - r.top - G.oy }; }
   stage.addEventListener("pointerdown", (e) => {
-    pressed = true; audio();
-    last = local(e);
+    const p = local(e);
+    if (!onBody(p.x, p.y)) return;
+    pressed = true; active = true; last = p; audio();
     try { stage.setPointerCapture(e.pointerId); } catch (_) {}
-    tickle(6);
+    stage.classList.add("touched");
+    poke(p.x, p.y); bloop(); ripple(e.clientX, e.clientY);
+    tickle(6, e.clientX, e.clientY);
   });
   stage.addEventListener("pointermove", (e) => {
     const p = local(e);
-    if (pressed || e.pointerType === "mouse") {
+    const hover = e.pointerType === "mouse" && !pressed && onBody(p.x, p.y);
+    if (pressed || hover) {
       if (last) {
-        const d = Math.hypot(p.x - last.x, p.y - last.y);
-        if (d > 2) tickle(Math.min(d * 0.055, 4));
+        const dx = p.x - last.x, dy = p.y - last.y, d = Math.hypot(dx, dy);
+        if (d > 1.5) {
+          drag(p.x, p.y, Math.max(-25, Math.min(25, dx)), Math.max(-25, Math.min(25, dy)));
+          tickle(Math.min(d * 0.055, 4), e.clientX, e.clientY);
+          if (hover) stage.classList.add("touched");
+        }
       }
       last = p;
-    }
+    } else last = null;
   });
   const up = () => { pressed = false; last = null; };
-  stage.addEventListener("pointerup", up);
-  stage.addEventListener("pointercancel", up);
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
   stage.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") last = null; });
 
-  // 눈이 손가락/마우스 쪽을 살짝 바라봄
-  window.addEventListener("pointermove", (e) => {
-    const r = stage.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height * 0.42;
-    const dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1;
-    const m = Math.min(4, d / 40);
-    lookT = { x: dx / d * m, y: dy / d * m };
-  });
+  addEventListener("pointermove", (e) => {
+    const r = canvas.getBoundingClientRect();
+    const cx = r.left + box.x + box.w / 2, cy = r.top + box.y + box.h * 0.45;
+    const dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1, m = Math.min(1, d / 160);
+    S.lookT = { x: dx / d * m, y: dy / d * m };
+    S.parT = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 };
+  }, { passive: true });
 
-  $("sound").addEventListener("click", () => {
-    muted = !muted;
-    $("sound").textContent = muted ? "🔇 소리 꺼짐" : "🔊 소리 켜짐";
+  $("sound").addEventListener("click", (e) => {
+    muted = !muted; e.currentTarget.setAttribute("aria-pressed", String(!muted));
+    e.currentTarget.textContent = muted ? "🔇 소리" : "🔊 소리";
   });
   $("reset").addEventListener("click", () => {
-    level = best = count = inks = 0;
+    S.level = S.best = S.count = S.inks = 0;
     $("cnt").textContent = "0"; $("ink-cnt").textContent = "0"; $("best").textContent = "0%";
+    S.drop = -1.25; S.dropv = 0; dsp.fill(0); vel.fill(0);
+    title.classList.remove("jiggle"); void title.offsetWidth; title.classList.add("jiggle");
   });
+  title.addEventListener("click", () => { title.classList.remove("jiggle"); void title.offsetWidth; title.classList.add("jiggle"); });
 
-  // ---------- 애니메이션 루프 ----------
-  const eyesOpen = $("eyesOpen"), eyesHappy = $("eyesHappy"), tears = $("tears");
-  const blush = $("blush"), snout = $("snout"), hole = $("hole");
-  const eyeL = $("eyeL"), eyeR = $("eyeR");
-  const laughMarks = $("laughMarks");
+  // ---------- 루프 ----------
+  const G = { ox: 0, oy: 0 };
+  const bar = $("bar"), pct = $("pct"), gauge = $("gauge");
+  const rays = document.querySelector(".rays"), corL = document.querySelector(".coral.l"), corR = document.querySelector(".coral.r"), tank = document.getElementById("tank");
   let prev = performance.now();
 
   function frame(now) {
-    const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+    const dt = Math.min(1 / 30, (now - prev) / 1000); prev = now;
     const t = now / 1000;
-    const recent = now - lastTickle < 350;
-    level = Math.max(0, level - dt * (recent ? 6 : 16));
-    if (level > best) { best = level; $("best").textContent = Math.round(best) + "%"; }
+    const inInk = now < S.cooldown;
+    const recent = now - S.lastTickle < 350;
+    S.level = Math.max(0, S.level - dt * (recent ? 6 : 16));
+    if (S.level > S.best) { S.best = S.level; $("best").textContent = Math.round(S.best) + "%"; }
+    const L = S.level / 100;
+    const laughing = S.level > 8 && !inInk;
+    if (laughing && !S.laughing) S.sqv -= 0.8;   // 웃음 터질 때 살짝 움찔
+    S.laughing = laughing;
 
-    const laughing = level > 8;
-    const L = level / 100;
+    // 표정 전환 (부드럽게 크로스페이드)
+    S.mix += ((laughing ? 1 : 0) - S.mix) * Math.min(1, dt * 16);
 
-    // 다리 꼼지락
-    const amp = 5 + level * 0.22, speed = 1.8 + level * 0.12;
-    legs.forEach((g) => {
-      const a = g.base + Math.sin(t * speed + g.ph) * amp;
-      const tr = `translate(${g.x} 205) rotate(${a.toFixed(2)})`;
-      g.line.setAttribute("transform", tr);
-      g.fill.setAttribute("transform", tr);
-    });
+    // 깜빡임 (평소 표정일 때만)
+    if (!laughing && now > S.blinkAt) { S.blinkStart = now; S.blinkAt = now + 2400 + Math.random() * 3200 + (Math.random() < 0.2 ? -2000 : 0); }
+    const bt = (now - S.blinkStart) / 170;
+    S.blink = bt >= 0 && bt <= 1 ? Math.sin(bt * Math.PI) : 0;
 
-    // 몸 흔들림 + 말랑 찌그러짐
-    const bob = Math.sin(t * 1.6) * 4;
-    const shake = laughing ? Math.sin(t * 38) * (1 + L * 6) : 0;
-    const squash = laughing ? Math.sin(t * 14) * (0.02 + L * 0.05) : Math.sin(t * 1.6) * 0.012;
-    const tilt = laughing ? Math.sin(t * 9) * L * 6 : Math.sin(t * 0.8) * 3;
-    octo.setAttribute("transform",
-      `translate(${shake.toFixed(2)} ${bob.toFixed(2)}) rotate(${tilt.toFixed(2)} 150 200) translate(150 210) scale(${(1 + squash).toFixed(3)} ${(1 - squash).toFixed(3)}) translate(-150 -210)`);
+    // 스프링들
+    S.sqv += (-170 * S.sq - 9 * S.sqv) * dt; S.sq += S.sqv * dt;
+    S.dropv += (-70 * S.drop - 7.5 * S.dropv) * dt; S.drop += S.dropv * dt;
+    const shyT = inInk ? 1 : 0; S.shyv += (-90 * (S.shy - shyT) - 12 * S.shyv) * dt; S.shy += S.shyv * dt;
+    S.look.x += (S.lookT.x - S.look.x) * Math.min(1, dt * 6); S.look.y += (S.lookT.y - S.look.y) * Math.min(1, dt * 6);
 
-    // 얼굴
-    eyesOpen.style.display = laughing ? "none" : "";
-    eyesHappy.style.display = laughing ? "" : "none";
-    tears.style.display = level > 60 ? "" : "none";
-    laughMarks.style.display = laughing ? "" : "none";
-    blush.setAttribute("opacity", (0.7 + L * 0.3).toFixed(2));
+    // 메시 물리: 각 점이 목표 위치로 돌아가려는 스프링
+    const A = (reduce ? 2 : 4) + 13 * L, ws = 2.1 + 9 * L;
+    const lx = S.look.x * 7, ly = S.look.y * 5;
+    const subs = 2, h = dt / subs;
+    for (let s = 0; s < subs; s++) {
+      for (let n = 0; n < NV; n++) {
+        const u = uv[n * 2], v = uv[n * 2 + 1], b = wB[n], f = wF[n];
+        const tx = Math.sin(t * ws - v * 5 + u * 9) * A * b + lx * f;
+        const ty = Math.cos(t * ws * 0.8 + u * 11) * A * 0.45 * b + ly * f;
+        const i2 = n * 2;
+        vel[i2] += (-K[n] * (dsp[i2] - tx) - C[n] * vel[i2]) * h;
+        vel[i2 + 1] += (-K[n] * (dsp[i2 + 1] - ty) - C[n] * vel[i2 + 1]) * h;
+        dsp[i2] += vel[i2] * h; dsp[i2 + 1] += vel[i2 + 1] * h;
+        const m = Math.hypot(dsp[i2], dsp[i2 + 1]);
+        if (m > 46) { dsp[i2] *= 46 / m; dsp[i2 + 1] *= 46 / m; }
+      }
+    }
 
-    // 주둥이: 웃으면 오물오물 커짐
-    const sn = laughing ? 1.08 + Math.abs(Math.sin(t * 12)) * (0.1 + L * 0.2) : 1;
-    snout.setAttribute("transform", `translate(147 133) scale(${sn.toFixed(3)}) translate(-147 -133)`);
-    hole.setAttribute("ry", laughing ? (5 + L * 4).toFixed(1) : 4.5);
-    hole.setAttribute("rx", laughing ? (5 + L * 2).toFixed(1) : 4);
+    // 몸 전체 움직임
+    const bob = Math.sin(t * 1.6) * 3.5 * (1 - L);
+    const shake = laughing ? Math.sin(t * 42) * (0.6 + L * 5) : inInk ? Math.sin(t * 60) * 1.5 : 0;
+    const tilt = laughing ? Math.sin(t * 8.5) * L * 0.07 : Math.sin(t * 0.9) * 0.025;
+    const squash = S.sq + (laughing ? Math.sin(t * 15) * (0.015 + L * 0.045) : Math.sin(t * 1.6) * 0.012);
+    const shyS = 1 - S.shy * 0.12;
+    const sx = (1 - squash * 0.7) * shyS, sy = (1 + squash) * shyS;
+    G.ox = shake; G.oy = S.drop * H + bob + S.shy * 10;
+    const px = box.x + box.w / 2, py = box.y + box.h * 0.96;
+    const cs = Math.cos(tilt), sn = Math.sin(tilt);
+    for (let n = 0; n < NV; n++) {
+      const i2 = n * 2;
+      let x = (rest[i2] + dsp[i2] - px) * sx, y = (rest[i2 + 1] + dsp[i2 + 1] - py) * sy;
+      const X = x * cs - y * sn + px + G.ox, Y = x * sn + y * cs + py + G.oy;
+      pos[i2] = X / W * 2 - 1; pos[i2 + 1] = 1 - Y / H * 2;
+    }
 
-    // 시선 & 깜빡임
-    look.x += (lookT.x - look.x) * 0.15; look.y += (lookT.y - look.y) * 0.15;
-    if (now > blinkAt) { blinking = now; blinkAt = now + 2200 + Math.random() * 3000; }
-    const b = now - blinking < 140 ? 0.12 : 1;
-    eyeL.setAttribute("transform", `translate(${look.x.toFixed(2)} ${look.y.toFixed(2)}) translate(0 135) scale(1 ${b}) translate(0 -135)`);
-    eyeR.setAttribute("transform", `translate(${look.x.toFixed(2)} ${look.y.toFixed(2)}) translate(0 112) scale(1 ${b}) translate(0 -112)`);
+    if (ready && gl) {
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
+      gl.uniform1f(uMix, S.mix); gl.uniform1f(uBlink, S.blink * (1 - S.mix));
+      gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+    } else if (!gl) {
+      fallbackImg.src = laughing ? "assets/octo-laugh.webp" : "assets/octo-idle.webp";
+      fallbackImg.style.transform = `translate(${G.ox}px, ${G.oy}px) rotate(${tilt}rad) scale(${sx}, ${sy})`;
+      fallbackImg.style.transformOrigin = "50% 85%";
+    }
 
-    // 게이지
-    bar.style.width = level.toFixed(1) + "%";
-    pct.textContent = Math.round(level) + "%";
+    // 그림자: 문어가 위로 뜰수록 작고 옅게
+    const lift = Math.max(0, -G.oy) / H;
+    shadow.style.transform = `translate(-50%,-50%) scale(${(1 - lift * 1.4) * (1 + squash * 0.6)}, ${1 - lift})`;
+    shadow.style.opacity = Math.max(0, 1 - lift * 2.2);
+
+    // 게이지 (부드럽게 따라가기)
+    S.shownPct += (S.level - S.shownPct) * Math.min(1, dt * 14);
+    bar.style.width = S.shownPct.toFixed(2) + "%";
+    bar.style.setProperty("--g", (S.shownPct / 100).toFixed(3));
+    bar.style.setProperty("--knob", Math.min(1, S.shownPct / 6).toFixed(3));
+    pct.textContent = Math.round(S.shownPct) + "%";
+    gauge.classList.toggle("hot", S.level > 78);
+
+    // 배경 시차 효과
+    S.par.x += (S.parT.x - S.par.x) * Math.min(1, dt * 3); S.par.y += (S.parT.y - S.par.y) * Math.min(1, dt * 3);
+    if (!reduce) {
+      if (rays) rays.style.transform = `translate3d(${S.par.x * -18}px, ${S.par.y * -8}px, 0)`;
+      if (corL) corL.style.transform = `translate3d(${S.par.x * 14}px, ${S.par.y * 6}px, 0)`;
+      if (corR) corR.style.transform = `translate3d(${S.par.x * 14}px, ${S.par.y * 6}px, 0)`;
+      if (tank) tank.style.transform = `translate3d(${S.par.x * 8}px, ${S.par.y * 4}px, 0)`;
+    }
 
     requestAnimationFrame(frame);
   }
@@ -473,18 +721,14 @@
   // ---------- 배경 물방울 ----------
   const ocean = $("ocean");
   function bubble() {
-    if (ocean.childElementCount > 25) return;
-    const d = document.createElement("div");
-    const s = 6 + Math.random() * 18;
-    d.className = "bubble";
-    d.style.width = d.style.height = s + "px";
-    d.style.left = Math.random() * 100 + "%";
-    d.style.animationDuration = (7 + Math.random() * 7) + "s";
-    d.addEventListener("animationend", () => d.remove());
-    ocean.appendChild(d);
+    if (document.hidden || ocean.childElementCount > 22) return;
+    const d = document.createElement("div"), s = 6 + Math.random() * 18;
+    d.className = "bubble"; d.style.width = d.style.height = s + "px";
+    d.style.left = Math.random() * 100 + "%"; d.style.animationDuration = (7 + Math.random() * 7) + "s";
+    d.addEventListener("animationend", () => d.remove()); ocean.appendChild(d);
   }
-  for (let i = 0; i < 6; i++) setTimeout(bubble, i * 400);
-  setInterval(bubble, 1500);
+  for (let i = 0; i < 5; i++) setTimeout(bubble, i * 500);
+  setInterval(bubble, 1600);
 })();
 </script>
 <script>
